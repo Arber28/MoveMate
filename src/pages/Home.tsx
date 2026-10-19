@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import * as Dialog from "@radix-ui/react-dialog";
 import { supabase } from "../lib/supabase";
 
 import Header from "../components/Header";
@@ -8,7 +9,7 @@ import Filters from "../components/Filters";
 import BottomBar from "../components/BottomBar";
 import AddItemDrawer from "../components/AddItemDrawer";
 import FilterDrawer from "../components/FilterDrawer";
-import { Pencil, Trash2 } from "lucide-react";
+import { Pencil, Trash2, X } from "lucide-react";
 
 type Item = {
   id: number;
@@ -27,6 +28,7 @@ export default function Home() {
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   const [selectedItem, setSelectedItem] = useState<Item | null>(null);
+  const [previewItem, setPreviewItem] = useState<Item | null>(null);
 
   const [items, setItems] = useState<Item[]>([]); 
 
@@ -151,6 +153,12 @@ const progress =
 
 
     
+    <Dialog.Root
+      open={previewItem !== null}
+      onOpenChange={(open) => {
+        if (!open) setPreviewItem(null);
+      }}
+    >
     <div className="min-h-screen bg-zinc-950 pb-24 text-white">
       <Header />
 
@@ -185,6 +193,13 @@ const progress =
     key={item.id}
     className="flex items-center gap-4 rounded-2xl border border-zinc-800 bg-zinc-900 p-3"
   >
+    <Dialog.Trigger asChild>
+    <button
+      type="button"
+      onClick={() => setPreviewItem(item)}
+      aria-label={`Bild von ${item.title} vergrößern`}
+      className="shrink-0 cursor-zoom-in rounded-xl"
+    >
     <img
       src={
         item.image_url ||
@@ -193,6 +208,8 @@ const progress =
       alt={item.title}
       className="h-20 w-20 rounded-xl object-cover"
     />
+    </button>
+    </Dialog.Trigger>
 
     <div className="flex-1 min-w-0">
       <div className="flex items-center justify-between">
@@ -281,5 +298,34 @@ const progress =
 />
 
     </div>
+    <Dialog.Portal>
+      <Dialog.Overlay className="fixed inset-0 z-[100] bg-black/80" />
+      <Dialog.Content
+        aria-describedby={undefined}
+        onClick={(event) => {
+          if (event.target === event.currentTarget) setPreviewItem(null);
+        }}
+        className="fixed inset-0 z-[101] flex items-center justify-center p-4 outline-none"
+      >
+        <Dialog.Title className="sr-only">
+          {previewItem?.title} – Bildvorschau
+        </Dialog.Title>
+        <img
+          src={previewItem?.image_url || "https://placehold.co/80x80/27272a/ffffff?text=%F0%9F%93%A6"}
+          alt={previewItem?.title || "Produktvorschau"}
+          className="block max-h-[85dvh] max-w-[90vw] rounded-xl object-contain"
+        />
+      <Dialog.Close asChild>
+        <button
+          type="button"
+          aria-label="Bildvorschau schließen"
+          className="fixed right-4 top-4 z-[102] rounded-full bg-zinc-800 p-2 text-white hover:bg-zinc-700"
+        >
+          <X size={24} />
+        </button>
+      </Dialog.Close>
+      </Dialog.Content>
+    </Dialog.Portal>
+    </Dialog.Root>
   );
 }
