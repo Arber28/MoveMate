@@ -59,3 +59,18 @@ export function priceToInput(value: number | null | undefined): string {
   if (value == null || value === 0) return "";
   return String(value).replace(".", ",");
 }
+
+/** Mehrere Links stehen zeilenweise im Textfeld `link` (abwärtskompatibel). */
+export function splitLinks(value: string | null | undefined): string[] {
+  return (value ?? "")
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+}
+
+export function joinLinks(links: string[]): string {
+  return links
+    .map((l) => l.trim())
+    .filter(Boolean)
+    .join("\n");
+}
