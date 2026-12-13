@@ -248,7 +248,7 @@ export default function Home() {
               ))}
             </div>
             <p className="mt-2 px-4 text-[13px] text-label-2">
-              Nach links wischen zum Bearbeiten oder Löschen
+              Antippen zum Bearbeiten · nach links wischen zum Löschen
             </p>
           </section>
         )}

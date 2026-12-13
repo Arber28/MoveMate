@@ -56,6 +56,7 @@ export function computeStats(items: Item[]): Stats {
     bought,
     open: total - bought,
     total,
+    // Fortschritt nach Anzahl: gekaufte Produkte / alle Produkte.
     progress: total === 0 ? 0 : Math.round((bought / total) * 100),
   };
 }
