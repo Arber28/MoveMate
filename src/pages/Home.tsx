@@ -8,14 +8,13 @@ import {
   useMemo,
   useState,
 } from "react";
-import { ListFilter, Plus, Search, X, XCircle } from "lucide-react";
-import { useAuth } from "../auth/context";
+import { ListFilter, Search, X, XCircle } from "lucide-react";
 import { useCreateItem, useDeleteItem, useItems, useUpdateItem } from "../hooks/useItems";
 import { useStoredState } from "../hooks/useStoredState";
 import { countryFlag, roomEmoji } from "../lib/catalog";
 import { activeFilterCount, computeStats, filterItems } from "../lib/items";
 import { EMPTY_FILTERS, type Filters, type Item, type ItemInput } from "../lib/types";
-import { NavBar, NavIconButton } from "../components/NavBar";
+import { NavBar } from "../components/NavBar";
 import { TabBar, TabBarSpacer } from "../components/TabBar";
 import { Summary } from "../components/Summary";
 import { ItemRow } from "../components/ItemRow";
@@ -32,8 +31,7 @@ function SkeletonRows() {
     <div className="overflow-hidden rounded-[14px] bg-surface">
       {Array.from({ length: 5 }, (_, i) => (
         <div key={i} className="flex items-center gap-3 py-2.5 pl-3 pr-4">
-          <div className="skeleton h-6 w-6 rounded-full bg-surface-2" />
-          <div className="skeleton h-14 w-14 rounded-[10px] bg-surface-2" />
+          <div className="skeleton h-16 w-16 rounded-[10px] bg-surface-2" />
           <div className="flex-1 space-y-2">
             <div className="skeleton h-4 w-2/3 rounded bg-surface-2" />
             <div className="skeleton h-3 w-1/3 rounded bg-surface-2" />
@@ -45,7 +43,6 @@ function SkeletonRows() {
 }
 
 export default function Home() {
-  const { session, signOut } = useAuth();
   const { data: items = [], isPending, isError, refetch } = useItems();
   // `mutate` ist stabil → Listenzeilen (memo) rendern nicht unnötig neu.
   const { mutate: createItem } = useCreateItem();
@@ -67,7 +64,6 @@ export default function Home() {
   const [previewOpen, setPreviewOpen] = useState(false);
   const [toDelete, setToDelete] = useState<Item | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
-  const [accountOpen, setAccountOpen] = useState(false);
 
   const filtered = useMemo(
     () => filterItems(items, deferredSearch, filters),
@@ -95,17 +91,6 @@ export default function Home() {
       setPreviewOpen(true);
     },
     [openEditor],
-  );
-
-  const toggleStatus = useCallback(
-    (item: Item) => {
-      if (item.id < 0) return;
-      updateItem({
-        id: item.id,
-        patch: { status: item.status === "gekauft" ? "offen" : "gekauft" },
-      });
-    },
-    [updateItem],
   );
 
   const save = (input: ItemInput, id: number | null) => {
@@ -137,28 +122,9 @@ export default function Home() {
     })),
   ];
 
-  const initial = (session?.user.email ?? "?").charAt(0).toUpperCase();
-
   return (
     <div className="min-h-dvh">
-      <NavBar
-        title="MoveMate"
-        trailing={
-          <NavIconButton label="Produkt hinzufügen" onClick={() => openEditor(null)}>
-            <Plus size={26} strokeWidth={2.2} />
-          </NavIconButton>
-        }
-        largeTrailing={
-          <button
-            type="button"
-            aria-label="Konto"
-            onClick={() => setAccountOpen(true)}
-            className="mb-1 flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-b from-[#9b6bff] to-[#6d35e8] text-[15px] font-semibold active:opacity-70"
-          >
-            {initial}
-          </button>
-        }
-      />
+      <NavBar title="MoveMate" />
 
       <main className="mx-auto max-w-xl space-y-4 px-4">
         {/* Suche + Filter */}
@@ -271,19 +237,18 @@ export default function Home() {
             <div className="overflow-hidden rounded-[14px] bg-surface">
               {filtered.map((item, i) => (
                 <Fragment key={item.id}>
-                  {i > 0 && <div className="ml-[124px] h-[0.5px] bg-separator" />}
+                  {i > 0 && <div className="ml-[88px] h-[0.5px] bg-separator" />}
                   <ItemRow
                     item={item}
                     onOpen={openEditor}
                     onPreview={preview}
-                    onToggleStatus={toggleStatus}
                     onDelete={confirmDelete}
                   />
                 </Fragment>
               ))}
             </div>
             <p className="mt-2 px-4 text-[13px] text-label-2">
-              Tippen zum Bearbeiten · nach links wischen für mehr
+              Nach links wischen zum Bearbeiten oder Löschen
             </p>
           </section>
         )}
@@ -291,7 +256,7 @@ export default function Home() {
         <TabBarSpacer />
       </main>
 
-      <TabBar />
+      <TabBar onAdd={() => openEditor(null)} />
 
       {editor.key > 0 && (
         <Suspense fallback={null}>
@@ -338,14 +303,6 @@ export default function Home() {
         onConfirm={() => toDelete && deleteItem(toDelete.id)}
       />
 
-      <ActionSheet
-        open={accountOpen}
-        onOpenChange={setAccountOpen}
-        title={session?.user.email ?? "Konto"}
-        confirmLabel="Abmelden"
-        destructive
-        onConfirm={() => void signOut()}
-      />
     </div>
   );
 }

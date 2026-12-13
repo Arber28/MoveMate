@@ -57,24 +57,3 @@ export function NavBar({
     </>
   );
 }
-
-export function NavIconButton({
-  label,
-  onClick,
-  children,
-}: {
-  label: string;
-  onClick: () => void;
-  children: ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      aria-label={label}
-      onClick={onClick}
-      className="-mr-2 flex h-11 w-11 items-center justify-center rounded-full text-accent-text transition-opacity active:opacity-40"
-    >
-      {children}
-    </button>
-  );
-}
