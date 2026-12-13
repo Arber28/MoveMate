@@ -237,7 +237,7 @@ export default function Home() {
             <div className="overflow-hidden rounded-[14px] bg-surface">
               {filtered.map((item, i) => (
                 <Fragment key={item.id}>
-                  {i > 0 && <div className="ml-[88px] h-[0.5px] bg-separator" />}
+                  {i > 0 && <div className="ml-[84px] h-[0.5px] bg-separator" />}
                   <ItemRow
                     item={item}
                     onOpen={openEditor}

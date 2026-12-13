@@ -131,31 +131,39 @@ export const ItemRow = memo(function ItemRow({
           onClick={guard(() => onPreview(item))}
           className="shrink-0 rounded-[10px]"
         >
-          <Thumb src={item.image_url} alt={item.title} size={64} />
+          <Thumb src={item.image_url} alt={item.title} size={60} />
         </button>
 
         <button
           type="button"
           onClick={guard(() => onOpen(item))}
-          className="min-w-0 flex-1 self-stretch py-0.5 text-left"
+          className="flex min-w-0 flex-1 items-stretch gap-3 self-stretch text-left"
         >
-          <p className="line-clamp-2 break-words text-[17px] font-medium leading-[22px]">{item.title}</p>
-          <p className="mt-0.5 truncate text-[14px] text-label-2">
-            {roomEmoji(item.room)} {roomName(item.room)} · {countryFlag(item.country)}
-          </p>
-          <div className="mt-1 flex items-center gap-2">
-            <span className={`tabular text-[16px] font-semibold ${bought ? "text-green" : "text-label"}`}>
+          {/* Mitte: Name, darunter Priorität · Raum · Land */}
+          <div className="flex min-w-0 flex-1 flex-col justify-between py-1">
+            <p className="truncate text-[17px] font-semibold leading-[22px]">{item.title}</p>
+            <div className="flex min-w-0 items-center gap-1.5 text-[14px] text-label-2">
+              <span className="w-[26px] shrink-0 rounded-[5px] bg-accent-soft py-[1px] text-center text-[12px] font-semibold text-accent-text">
+                {item.priority}
+              </span>
+              <span className="truncate">
+                {roomEmoji(item.room)} {roomName(item.room)}
+              </span>
+              <span className="shrink-0">{countryFlag(item.country)}</span>
+            </div>
+          </div>
+
+          {/* Rechts: Preis oben, Status unten – immer an derselben Stelle */}
+          <div className="flex w-[92px] shrink-0 flex-col items-end justify-between py-1">
+            <span className={`tabular text-[17px] font-semibold leading-[22px] ${bought ? "text-green" : "text-label"}`}>
               {formatEuro(effectivePrice(item))}
             </span>
-            <span className="rounded-[5px] bg-accent-soft px-1.5 py-[1px] text-[12px] font-semibold text-accent-text">
-              {item.priority}
-            </span>
             <span
-              className={`flex items-center gap-0.5 text-[13px] font-medium ${
-                bought ? "text-green" : "text-orange"
+              className={`flex h-[22px] w-[78px] items-center justify-center gap-0.5 rounded-full text-[12px] font-semibold ${
+                bought ? "bg-green/15 text-green" : "bg-orange/15 text-orange"
               }`}
             >
-              {bought && <Check size={13} strokeWidth={3} />}
+              {bought && <Check size={12} strokeWidth={3.2} />}
               {bought ? "Gekauft" : "Offen"}
             </span>
           </div>
