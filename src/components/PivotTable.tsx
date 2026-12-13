@@ -1,236 +1,120 @@
 import { Fragment, useState } from "react";
-import { ChevronRight, ChevronDown } from "lucide-react";
+import { ChevronRight } from "lucide-react";
+import { formatEuroShort } from "../lib/format";
+import { effectivePrice, type Pivot } from "../lib/items";
+import { PIVOT_COLUMNS } from "../lib/catalog";
 
 
-type Position = {
-  id: number;
-  title: string;
-  price: number;
-  paid_price: number | null;
-  status: "offen" | "gekauft";
-  room: string;
-  priority: string;
-};
-
-type Props = {
-  positions: Position[];
-  status: "offen" | "gekauft";
-};
-
-const priorities = ["P3", "P2", "P1", "P0"];
-
-export default function PivotTable({
-  positions,
-  status,
-}: Props) {
-  const [openRooms, setOpenRooms] = useState<string[]>([]);
-
-  const toggleRoom = (room: string) => {
-    if (openRooms.includes(room)) {
-      setOpenRooms(openRooms.filter((r) => r !== room));
-    } else {
-      setOpenRooms([...openRooms, room]);
-    }
-  };
-
-  const filtered = positions.filter(
-    (p) => p.status === status
+function Cell({ value, strong }: { value: number; strong?: boolean }) {
+  return (
+    <td className={`tabular px-1 py-2.5 text-right ${strong ? "font-semibold" : ""}`}>
+      {value > 0 ? formatEuroShort(value) : <span className="text-label-3">–</span>}
+    </td>
   );
+}
 
-  const rooms = [...new Set(filtered.map((p) => p.room))];
+export function PivotTable({ pivot }: { pivot: Pivot }) {
+  const [open, setOpen] = useState<string[]>([]);
+
+  const toggle = (room: string) =>
+    setOpen((o) => (o.includes(room) ? o.filter((r) => r !== room) : [...o, room]));
+
+  if (pivot.rows.length === 0) {
+    return (
+      <div className="rounded-[14px] bg-surface px-6 py-10 text-center text-[15px] text-label-2">
+        Keine Produkte in dieser Ansicht.
+      </div>
+    );
+  }
 
   return (
-    <div className="overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-900">
-
-      <table className="w-full table-fixed text-[9px]">
-
+    <div className="overflow-hidden rounded-[14px] bg-surface">
+      <table className="w-full table-fixed border-collapse text-[13px]">
+        <colgroup>
+          <col />
+          {PIVOT_COLUMNS.map((p) => (
+            <col key={p} className="w-[12%]" />
+          ))}
+          <col className="w-[16%]" />
+        </colgroup>
         <thead>
-
-          <tr className="border-b border-zinc-800 bg-zinc-950">
-
-            <th className="w-28 px-2 py-2 text-left">
-              {status === "offen"
-                ? "Offen"
-                : "Gekauft"}
-            </th>
-
-            {priorities.map((prio) => (
-              <th
-                key={prio}
-                className="w-10 px-1 py-2 text-center"
-              >
-                {prio}
+          <tr className="hairline-b text-[12px] font-semibold uppercase text-label-2">
+            <th className="py-2.5 pl-3 text-left font-semibold">Raum</th>
+            {PIVOT_COLUMNS.map((p) => (
+              <th key={p} className="px-1 py-2.5 text-right font-semibold">
+                {p}
               </th>
             ))}
-
-            <th className="w-14 px-1 py-2 text-center">
-              Gesamt
-            </th>
-
+            <th className="py-2.5 pl-1 pr-3 text-right font-semibold">€</th>
           </tr>
-
         </thead>
 
         <tbody>
-
-          {rooms.map((room) => {
-
-            const roomItems = filtered.filter(
-              (p) => p.room === room
-            );
-
-            const isOpen =
-              openRooms.includes(room);
-
-            const roomTotal = roomItems.reduce(
-              (sum, item) =>
-                sum +
-                (item.paid_price ??
-                  item.price),
-              0
-            );
-
+          {pivot.rows.map((row) => {
+            const isOpen = open.includes(row.room);
             return (
-              <Fragment key={room}>
+              <Fragment key={row.room}>
                 <tr
-                  key={room}
-                  onClick={() =>
-                    toggleRoom(room)
-                  }
-                  className="cursor-pointer border-b border-zinc-800 bg-zinc-800 hover:bg-zinc-700"
+                  onClick={() => toggle(row.room)}
+                  aria-expanded={isOpen}
+                  className="hairline-b cursor-pointer active:bg-surface-2"
                 >
-
-                  <td className="px-2 py-2 font-semibold">
-
-                    <div className="flex items-center gap-2">
-
-                      {isOpen ? (
-                        <ChevronDown size={16} />
-                      ) : (
-                        <ChevronRight size={16} />
-                      )}
-
-                      {room}
-
+                  <td className="py-2.5 pl-2">
+                    <div className="flex min-w-0 items-center gap-1">
+                      <ChevronRight
+                        size={14}
+                        strokeWidth={2.6}
+                        className={`shrink-0 text-label-3 transition-transform duration-200 ${
+                          isOpen ? "rotate-90" : ""
+                        }`}
+                      />
+                      <span className="line-clamp-2 break-words font-medium leading-[17px]">
+                        {row.emoji} {row.room}
+                      </span>
                     </div>
-
                   </td>
-
-                  {priorities.map((prio) => {
-
-                    const total =
-                      roomItems
-                        .filter(
-                          (i) =>
-                            i.priority ===
-                            prio
-                        )
-                        .reduce(
-                          (s, i) =>
-                            s +
-                            (i.paid_price ??
-                              i.price),
-                          0
-                        );
-
-                    return (
-                      <td
-                        key={prio}
-                        className="text-center font-semibold"
-                      >
-                        {total > 0
-                          ? `${total.toFixed(
-                              0
-                            )}€`
-                          : ""}
-                      </td>
-                    );
-                  })}
-
-                  <td className="text-center font-bold text-violet-400">
-                    {roomTotal.toFixed(0)}€
+                  {PIVOT_COLUMNS.map((p) => (
+                    <Cell key={p} value={row.byPriority[p]} />
+                  ))}
+                  <td className="tabular py-2.5 pl-1 pr-3 text-right font-semibold text-accent-text">
+                    {formatEuroShort(row.total)}
                   </td>
-
                 </tr>
 
-                                {isOpen &&
-                  roomItems.map((item) => (
-                    <tr
-                      key={item.id}
-                      className="border-b border-zinc-800 bg-zinc-900"
-                    >
-                      <td className="pl-10 pr-2 py-2 truncate text-zinc-300">
-                        {item.title}
-                      </td>
-
-                      {priorities.map((prio) => (
-                        <td
-                          key={prio}
-                          className="text-center text-zinc-200"
-                        >
-                          {item.priority === prio
-                            ? `${(
-                                item.paid_price ??
-                                item.price
-                              ).toFixed(0)}€`
-                            : ""}
+                {isOpen &&
+                  row.items.map((item) => {
+                    const v = effectivePrice(item);
+                    return (
+                      <tr key={item.id} className="hairline-b bg-black/25 text-label-2">
+                        <td className="py-2 pl-7 pr-1">
+                          <span className="line-clamp-2 break-words leading-[17px]">{item.title}</span>
                         </td>
-                      ))}
-
-                      <td className="text-center font-semibold text-violet-400">
-                        {(
-                          item.paid_price ??
-                          item.price
-                        ).toFixed(0)}
-                        €
-                      </td>
-                    </tr>
-                  ))}
-
+                        {PIVOT_COLUMNS.map((p) => (
+                          <td key={p} className="tabular px-1 py-2 text-right">
+                            {item.priority === p ? formatEuroShort(v) : ""}
+                          </td>
+                        ))}
+                        <td className="tabular py-2 pl-1 pr-3 text-right">{formatEuroShort(v)}</td>
+                      </tr>
+                    );
+                  })}
               </Fragment>
             );
           })}
-
         </tbody>
 
-        <tr className="border-t-2 border-zinc-700 bg-zinc-950 font-bold">
-
-  <td className="px-2 py-3">
-    Gesamtergebnis
-  </td>
-
-  {priorities.map((prio) => {
-    const total = filtered
-      .filter((i) => i.priority === prio)
-      .reduce(
-        (sum, i) => sum + (i.paid_price ?? i.price),
-        0
-      );
-
-    return (
-      <td
-        key={prio}
-        className="text-center"
-      >
-        {total > 0 ? `${total.toFixed(0)}€` : ""}
-      </td>
-    );
-  })}
-
-  <td className="text-center text-violet-400">
-    {filtered
-      .reduce(
-        (sum, i) => sum + (i.paid_price ?? i.price),
-        0
-      )
-      .toFixed(0)}
-    €
-  </td>
-
-</tr>
-
+        <tfoot>
+          <tr className="bg-surface-2/60 font-semibold">
+            <td className="py-3 pl-3">Gesamt</td>
+            {PIVOT_COLUMNS.map((p) => (
+              <Cell key={p} value={pivot.byPriority[p]} strong />
+            ))}
+            <td className="tabular py-3 pl-1 pr-3 text-right font-bold text-accent-text">
+              {formatEuroShort(pivot.total)}
+            </td>
+          </tr>
+        </tfoot>
       </table>
-
     </div>
   );
 }
