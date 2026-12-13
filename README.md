@@ -1,75 +1,35 @@
-# React + TypeScript + Vite
+# MoveMate
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Persönlicher Einkaufsplaner für die neue Wohnung – als iPhone-Web-App (PWA).
+Produkte pro Raum mit Priorität (P0–P3), Preis, bezahltem Preis, Kaufort, Status, Bild und Link.
 
-Currently, two official plugins are available:
+## Stack
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+React 19 · TypeScript · Vite · Tailwind CSS 4 · TanStack Query · Radix Dialog · Supabase (Auth, Tabelle `items`, Storage-Bucket `position-images`) · Vercel
 
-## React Compiler
+## Entwicklung
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```bash
+npm install
+cp .env.example .env.local   # Supabase-URL und Anon-Key eintragen
+npm run dev
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+| Befehl          | Zweck                         |
+| --------------- | ----------------------------- |
+| `npm run dev`   | Entwicklungsserver            |
+| `npm run build` | Typprüfung + Produktions-Build |
+| `npm run lint`  | ESLint                        |
+| `npm test`      | Unit-Tests (Vitest)           |
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+## Architektur in Kürze
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+- **Daten**: Eine einzige Abfrage `items` (nur benötigte Spalten), gemeinsam genutzt von Liste und Pivot über TanStack Query. Der Cache wird in `localStorage` gespeichert → die App startet sofort mit den letzten Daten und aktualisiert still im Hintergrund.
+- **Optimistische UI**: Anlegen, Bearbeiten, Status-Wechsel und Löschen sind sofort sichtbar und werden bei einem Fehler automatisch zurückgerollt (`src/hooks/useItems.ts`).
+- **Lazy Loading**: Seiten und Formulare sind eigene JS-Chunks; Bibliotheken liegen in separaten, lange cachebaren Dateien. Bilder laden erst, wenn sie sichtbar werden, und werden vor dem Upload auf max. 1600 px verkleinert.
+- **Datenbank**: Indizes in `supabase/migrations/` (rein additiv, mehrfach ausführbar).
+- **iOS**: Safe Areas, kein Gummiband-Scrollen, kein Zoom (Eingaben ≥ 17 px, `touch-action: manipulation`), native Muster wie große Titel, Bottom-Sheets, Wisch-Aktionen und Action Sheets.
 
-```
+## Datenbank-Migration ausführen
+
+Supabase Dashboard → **SQL Editor** → Inhalt von `supabase/migrations/20261213120000_items_indexes.sql` einfügen → **Run**.

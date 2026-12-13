@@ -1,331 +1,309 @@
-import { useEffect, useState } from "react";
-import * as Dialog from "@radix-ui/react-dialog";
-import { supabase } from "../lib/supabase";
+import {
+  Fragment,
+  Suspense,
+  lazy,
+  useCallback,
+  useDeferredValue,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
+import { ListFilter, Search, X, XCircle } from "lucide-react";
+import { useCreateItem, useDeleteItem, useItems, useUpdateItem } from "../hooks/useItems";
+import { useStoredState } from "../hooks/useStoredState";
+import { countryFlag, roomEmoji } from "../lib/catalog";
+import { activeFilterCount, computeStats, filterItems } from "../lib/items";
+import { EMPTY_FILTERS, type Filters, type Item, type ItemInput } from "../lib/types";
+import { NavBar } from "../components/NavBar";
+import { TabBar, TabBarSpacer } from "../components/TabBar";
+import { Summary } from "../components/Summary";
+import { ItemRow } from "../components/ItemRow";
+import { ImageViewer } from "../components/ImageViewer";
+import { ActionSheet } from "../components/ui/ActionSheet";
 
-import Header from "../components/Header";
-import SearchBar from "../components/SearchBar";
-import StatCards from "../components/StatCards";
-import Filters from "../components/Filters";
-import BottomBar from "../components/BottomBar";
-import AddItemDrawer from "../components/AddItemDrawer";
-import FilterDrawer from "../components/FilterDrawer";
-import { Pencil, Trash2, X } from "lucide-react";
+// Formulare werden erst beim ersten Öffnen geladen.
+const loadItemSheet = () => import("../components/ItemSheet");
+const ItemSheet = lazy(loadItemSheet);
+const FilterSheet = lazy(() => import("../components/FilterSheet"));
 
-type Item = {
-  id: number;
-  title: string;
-  room: string;
-  priority: string;
-  link: string;
-  price: number;
-  paid_price: number | null;
-  country: "AT" | "XK";
-  status: "offen" | "gekauft";
-  image_url: string;
-};
-
-export default function Home() {
-  const [drawerOpen, setDrawerOpen] = useState(false);
-
-  const [selectedItem, setSelectedItem] = useState<Item | null>(null);
-  const [previewItem, setPreviewItem] = useState<Item | null>(null);
-
-  const [items, setItems] = useState<Item[]>([]); 
-
-  const [search, setSearch] = useState("");
-
-  const [selectedFilters, setSelectedFilters] = useState<string[]>([]);
-
-
-  const [filterOpen, setFilterOpen] = useState(false);
-
-  const loadItems = async () => {
-  const { data, error } = await supabase
-    .from("items")
-    .select("*")
-    .order("created_at", { ascending: false });
-
-  if (error) {
-    console.error(error);
-    return;
-  }
-
-  setItems(data || []);
-};
-
-const deleteItem = async (id: number) => {
-  if (!confirm("Produkt wirklich löschen?")) return;
-
-  const { error } = await supabase
-    .from("items")
-    .delete()
-    .eq("id", id);
-
-  if (error) {
-    alert(error.message);
-    return;
-  }
-
-  loadItems();
-};
-
-useEffect(() => {
-  loadItems();
-}, []);
-
-const priorityFilters = selectedFilters.filter((f) =>
-  ["P0", "P1", "P2", "P3"].includes(f)
-);
-
-const roomFilters = selectedFilters.filter((f) =>
-  ["Wohnzimmer", "Küche", "Schlafzimmer", "Bad"].includes(f)
-);
-
-const statusFilters = selectedFilters.filter((f) =>
-  ["offen", "gekauft"].includes(f)
-);
-
-const filteredItems = items.filter((item) => {
-  const matchesSearch =
-    item.title.toLowerCase().includes(search.toLowerCase());
-
-  const matchesPriority =
-    priorityFilters.length === 0 ||
-    priorityFilters.includes(item.priority);
-
-  const matchesRoom =
-    roomFilters.length === 0 ||
-    roomFilters.some((r) => item.room.includes(r));
-
-  const matchesStatus =
-    statusFilters.length === 0 ||
-    statusFilters.includes(item.status);
-
+function SkeletonRows() {
   return (
-    matchesSearch &&
-    matchesPriority &&
-    matchesRoom &&
-    matchesStatus
-  );
-});
-
-const budget = filteredItems.reduce(
-  (sum, item) => sum + item.price,
-  0
-);
-
-const spent = filteredItems.reduce(
-  (sum, item) =>
-    sum +
-    (item.status === "gekauft"
-      ? item.paid_price ?? item.price
-      : 0),
-  0
-);
-
-const saved = filteredItems.reduce(
-  (sum, item) => {
-    if (
-      item.status !== "gekauft" ||
-      item.paid_price == null
-    )
-      return sum;
-
-    return sum + (item.price - item.paid_price);
-  },
-  0
-);
-
-const bought = filteredItems.filter(
-  (i) => i.status === "gekauft"
-).length;
-
-const openCount = filteredItems.filter(
-  (i) => i.status === "offen"
-).length;
-
-const progress =
-  items.length === 0
-    ? 0
-    : Math.round((bought / items.length) * 100);
-
-  return (
-
-
-    
-    <Dialog.Root
-      open={previewItem !== null}
-      onOpenChange={(open) => {
-        if (!open) setPreviewItem(null);
-      }}
-    >
-    <div className="min-h-screen bg-zinc-950 pb-24 text-white">
-      <Header />
-
-      <SearchBar
-  value={search}
-  onChange={setSearch}
-/>
-
-<StatCards
-  budget={budget}
-  spent={spent}
-  saved={saved}
-  bought={bought}
-  openCount={openCount}
-  progress={progress}
-/>
-
-<Filters
-  selected={selectedFilters}
-  onOpen={() => setFilterOpen(true)}
-/>
-
-<div className="mt-4 space-y-4 px-5">
-  {filteredItems.map((item) => {
-  const currentPrice =
-    item.status === "gekauft"
-      ? item.paid_price ?? item.price
-      : item.price;
-
-  return (
-  <div
-    key={item.id}
-    className="flex items-center gap-4 rounded-2xl border border-zinc-800 bg-zinc-900 p-3"
-  >
-    <Dialog.Trigger asChild>
-    <button
-      type="button"
-      onClick={() => setPreviewItem(item)}
-      aria-label={`Bild von ${item.title} vergrößern`}
-      className="shrink-0 cursor-zoom-in rounded-xl"
-    >
-    <img
-      src={
-        item.image_url ||
-        "https://placehold.co/80x80/27272a/ffffff?text=%F0%9F%93%A6"
-      }
-      alt={item.title}
-      className="h-20 w-20 rounded-xl object-cover"
-    />
-    </button>
-    </Dialog.Trigger>
-
-    <div className="flex-1 min-w-0">
-      <div className="flex items-center justify-between">
-        <h2 className="truncate font-semibold text-white">
-          {item.title}
-        </h2>
-
-        <span className="rounded-full bg-violet-500/15 px-2 py-1 text-xs text-violet-400">
-          {item.priority}
-        </span>
-      </div>
-
-      <p className="mt-1 text-sm text-zinc-400">
-        {item.room}
-      </p>
-
-      <div className="mt-2 flex items-center gap-3 text-sm">
-        <span className="font-bold text-violet-400">
-          {currentPrice.toFixed(2)} €
-        </span>
-
-        <span>
-          {item.country === "AT"
-            ? "🇦🇹"
-            : "🇽🇰"}
-        </span>
-
-        <span
-          className={
-            item.status === "gekauft"
-              ? "text-green-400"
-              : "text-yellow-400"
-          }
-        >
-          {item.status === "gekauft"
-            ? "✔ Gekauft"
-            : "🛒 Offen"}
-        </span>
-      </div>
+    <div className="overflow-hidden rounded-[14px] bg-surface">
+      {Array.from({ length: 5 }, (_, i) => (
+        <div key={i} className="flex items-center gap-3 py-2.5 pl-3 pr-4">
+          <div className="skeleton h-16 w-16 rounded-[10px] bg-surface-2" />
+          <div className="flex-1 space-y-2">
+            <div className="skeleton h-4 w-2/3 rounded bg-surface-2" />
+            <div className="skeleton h-3 w-1/3 rounded bg-surface-2" />
+          </div>
+        </div>
+      ))}
     </div>
-
-    <div className="flex flex-col gap-2">
-      <button
-        onClick={() => {
-          setSelectedItem(item);
-          setDrawerOpen(true);
-        }}
-        className="rounded-lg bg-zinc-800 p-2 hover:bg-zinc-700"
-      >
-        <Pencil size={18} />
-      </button>
-
-      <button
-        onClick={() => deleteItem(item.id)}
-        className="rounded-lg bg-red-500/10 p-2 text-red-400 hover:bg-red-500/20"
-      >
-        <Trash2 size={18} />
-      </button>
-    </div>
-  </div>
-);
-})}
-</div>
-
-<BottomBar
-  onAdd={() => {
-    setSelectedItem(null);
-    setDrawerOpen(true);
-  }}
-/>
-
-<AddItemDrawer
-  open={drawerOpen}
-  item={selectedItem}
-  onClose={() => {
-    setDrawerOpen(false);
-    loadItems();
-  }}
-/>
-  
-<FilterDrawer
-  open={filterOpen}
-  onClose={() => setFilterOpen(false)}
-  selected={selectedFilters}
-  onSelect={setSelectedFilters}
-/>
-
-    </div>
-    <Dialog.Portal>
-      <Dialog.Overlay className="fixed inset-0 z-[100] bg-black/80" />
-      <Dialog.Content
-        aria-describedby={undefined}
-        onClick={(event) => {
-          if (event.target === event.currentTarget) setPreviewItem(null);
-        }}
-        className="fixed inset-0 z-[101] flex items-center justify-center p-4 outline-none"
-      >
-        <Dialog.Title className="sr-only">
-          {previewItem?.title} – Bildvorschau
-        </Dialog.Title>
-        <img
-          src={previewItem?.image_url || "https://placehold.co/80x80/27272a/ffffff?text=%F0%9F%93%A6"}
-          alt={previewItem?.title || "Produktvorschau"}
-          className="block max-h-[85dvh] max-w-[90vw] rounded-xl object-contain"
-        />
-      <Dialog.Close asChild>
-        <button
-          type="button"
-          aria-label="Bildvorschau schließen"
-          className="fixed right-4 top-4 z-[102] rounded-full bg-zinc-800 p-2 text-white hover:bg-zinc-700"
-        >
-          <X size={24} />
-        </button>
-      </Dialog.Close>
-      </Dialog.Content>
-    </Dialog.Portal>
-    </Dialog.Root>
   );
 }
+
+export default function Home() {
+  const { data: items = [], isPending, isError, refetch } = useItems();
+  // `mutate` ist stabil → Listenzeilen (memo) rendern nicht unnötig neu.
+  const { mutate: createItem } = useCreateItem();
+  const { mutate: updateItem } = useUpdateItem();
+  const { mutate: deleteItem } = useDeleteItem();
+
+  const [search, setSearch] = useState("");
+  const deferredSearch = useDeferredValue(search);
+  const [filters, setFilters] = useStoredState<Filters>("movemate-filters", EMPTY_FILTERS);
+
+  const [editor, setEditor] = useState<{ open: boolean; item: Item | null; key: number }>({
+    open: false,
+    item: null,
+    key: 0,
+  });
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [filterMounted, setFilterMounted] = useState(false);
+  const [previewItem, setPreviewItem] = useState<Item | null>(null);
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const [toDelete, setToDelete] = useState<Item | null>(null);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+
+  const filtered = useMemo(
+    () => filterItems(items, deferredSearch, filters),
+    [items, deferredSearch, filters],
+  );
+  const stats = useMemo(() => computeStats(filtered), [filtered]);
+  const filterCount = activeFilterCount(filters);
+  const isFiltered = filterCount > 0 || deferredSearch.trim() !== "";
+
+  // Formular im Leerlauf vorladen, damit es beim ersten Tippen sofort da ist.
+  useEffect(() => {
+    const t = setTimeout(() => void loadItemSheet(), 1500);
+    return () => clearTimeout(t);
+  }, []);
+
+  const openEditor = useCallback((item: Item | null) => {
+    if (item && item.id < 0) return; // wird gerade gespeichert
+    setEditor((e) => ({ open: true, item, key: e.key + 1 }));
+  }, []);
+
+  const preview = useCallback(
+    (item: Item) => {
+      if (!item.image_url) return openEditor(item);
+      setPreviewItem(item);
+      setPreviewOpen(true);
+    },
+    [openEditor],
+  );
+
+  const save = (input: ItemInput, id: number | null) => {
+    if (id == null) createItem(input);
+    else updateItem({ id, patch: input });
+  };
+
+  const confirmDelete = useCallback((item: Item) => {
+    if (item.id < 0) return;
+    setToDelete(item);
+    setDeleteOpen(true);
+  }, []);
+
+  const removeChip = (group: keyof Filters, v: string) =>
+    setFilters({ ...filters, [group]: (filters[group] as string[]).filter((x) => x !== v) });
+
+  const chips: { group: keyof Filters; value: string; label: string }[] = [
+    ...filters.rooms.map((v) => ({ group: "rooms" as const, value: v, label: `${roomEmoji(v)} ${v}` })),
+    ...filters.priorities.map((v) => ({ group: "priorities" as const, value: v, label: v })),
+    ...filters.statuses.map((v) => ({
+      group: "statuses" as const,
+      value: v,
+      label: v === "gekauft" ? "Gekauft" : "Offen",
+    })),
+    ...filters.countries.map((v) => ({
+      group: "countries" as const,
+      value: v,
+      label: `${countryFlag(v)} ${v === "AT" ? "Österreich" : "Kosovo"}`,
+    })),
+  ];
+
+  return (
+    <div className="min-h-dvh">
+      <NavBar title="MoveMate" />
+
+      <main className="mx-auto max-w-xl space-y-4 px-4">
+        {/* Suche + Filter */}
+        <div className="flex items-center gap-2">
+          <label className="flex h-9 flex-1 items-center gap-1.5 rounded-[10px] bg-fill px-2 text-label-2">
+            <Search size={17} strokeWidth={2.2} className="shrink-0" />
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Suchen"
+              enterKeyHint="search"
+              autoComplete="off"
+              autoCorrect="off"
+              className="h-full min-w-0 flex-1 bg-transparent text-[17px] text-label outline-none placeholder:text-label-2 [&::-webkit-search-cancel-button]:hidden"
+            />
+            {search && (
+              <button
+                type="button"
+                aria-label="Suche löschen"
+                onClick={() => setSearch("")}
+                className="-mr-1 flex h-8 w-8 items-center justify-center"
+              >
+                <XCircle size={17} className="fill-label-2 text-surface" />
+              </button>
+            )}
+          </label>
+          <button
+            type="button"
+            aria-label="Filter"
+            onClick={() => {
+              setFilterMounted(true);
+              setFilterOpen(true);
+            }}
+            className={`relative flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] transition-colors active:opacity-60 ${
+              filterCount ? "bg-accent text-white" : "bg-fill text-accent-text"
+            }`}
+          >
+            <ListFilter size={19} strokeWidth={2.2} />
+            {filterCount > 0 && (
+              <span className="tabular absolute -right-1.5 -top-1.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-white px-1 text-[11px] font-bold text-accent">
+                {filterCount}
+              </span>
+            )}
+          </button>
+        </div>
+
+        {chips.length > 0 && (
+          <div className="no-scrollbar scroll-contain -mx-4 flex gap-2 overflow-x-auto px-4">
+            {chips.map((c) => (
+              <button
+                key={`${c.group}-${c.value}`}
+                type="button"
+                onClick={() => removeChip(c.group, c.value)}
+                className="flex h-8 shrink-0 items-center gap-1 rounded-full bg-accent-soft pl-3 pr-2 text-[14px] font-medium text-accent-text active:opacity-60"
+              >
+                {c.label}
+                <X size={14} strokeWidth={2.6} />
+              </button>
+            ))}
+          </div>
+        )}
+
+        <Summary stats={stats} filtered={isFiltered} />
+
+        {/* Liste */}
+        {isPending && items.length === 0 ? (
+          <SkeletonRows />
+        ) : isError && items.length === 0 ? (
+          <div className="rounded-[14px] bg-surface px-6 py-10 text-center">
+            <p className="text-[17px] font-semibold">Keine Verbindung</p>
+            <p className="mt-1 text-[15px] text-label-2">Die Produkte konnten nicht geladen werden.</p>
+            <button
+              type="button"
+              onClick={() => refetch()}
+              className="mt-4 text-[17px] font-semibold text-accent-text active:opacity-40"
+            >
+              Erneut versuchen
+            </button>
+          </div>
+        ) : filtered.length === 0 ? (
+          <div className="rounded-[14px] bg-surface px-6 py-10 text-center">
+            <p className="text-[17px] font-semibold">
+              {items.length === 0 ? "Noch keine Produkte" : "Keine Treffer"}
+            </p>
+            <p className="mt-1 text-[15px] text-label-2">
+              {items.length === 0
+                ? "Füge dein erstes Produkt für die neue Wohnung hinzu."
+                : "Passe die Suche oder die Filter an."}
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                if (items.length === 0) openEditor(null);
+                else {
+                  setSearch("");
+                  setFilters(EMPTY_FILTERS);
+                }
+              }}
+              className="mt-4 text-[17px] font-semibold text-accent-text active:opacity-40"
+            >
+              {items.length === 0 ? "Produkt hinzufügen" : "Filter zurücksetzen"}
+            </button>
+          </div>
+        ) : (
+          <section>
+            <h2 className="mb-1.5 px-4 text-[13px] uppercase text-label-2">
+              {filtered.length} {filtered.length === 1 ? "Produkt" : "Produkte"}
+            </h2>
+            <div className="overflow-hidden rounded-[14px] bg-surface">
+              {filtered.map((item, i) => (
+                <Fragment key={item.id}>
+                  {i > 0 && <div className="ml-[88px] h-[0.5px] bg-separator" />}
+                  <ItemRow
+                    item={item}
+                    onOpen={openEditor}
+                    onPreview={preview}
+                    onDelete={confirmDelete}
+                  />
+                </Fragment>
+              ))}
+            </div>
+            <p className="mt-2 px-4 text-[13px] text-label-2">
+              Nach links wischen zum Bearbeiten oder Löschen
+            </p>
+          </section>
+        )}
+
+        <TabBarSpacer />
+      </main>
+
+      <TabBar onAdd={() => openEditor(null)} />
+
+      {editor.key > 0 && (
+        <Suspense fallback={null}>
+          <ItemSheet
+            key={editor.key}
+            open={editor.open}
+            item={editor.item}
+            onOpenChange={(open) => setEditor((e) => ({ ...e, open }))}
+            onSave={save}
+            onDelete={(item) => {
+              setEditor((e) => ({ ...e, open: false }));
+              confirmDelete(item);
+            }}
+          />
+        </Suspense>
+      )}
+
+      {filterMounted && (
+        <Suspense fallback={null}>
+          <FilterSheet
+            open={filterOpen}
+            onOpenChange={setFilterOpen}
+            value={filters}
+            onChange={setFilters}
+            resultCount={filtered.length}
+          />
+        </Suspense>
+      )}
+
+      <ImageViewer
+        open={previewOpen}
+        src={previewItem?.image_url || null}
+        title={previewItem?.title ?? ""}
+        onClose={() => setPreviewOpen(false)}
+      />
+
+      <ActionSheet
+        open={deleteOpen}
+        onOpenChange={setDeleteOpen}
+        title={`„${toDelete?.title ?? ""}“ löschen?`}
+        message="Das Produkt wird dauerhaft entfernt."
+        confirmLabel="Löschen"
+        destructive
+        onConfirm={() => toDelete && deleteItem(toDelete.id)}
+      />
+
+    </div>
+  );
+}
+

@@ -1,67 +1,74 @@
-import { useEffect, useState } from "react";
-import { supabase } from "../lib/supabase";
+import { useMemo } from "react";
+import { useItems } from "../hooks/useItems";
+import { useStoredState } from "../hooks/useStoredState";
+import { formatEuro } from "../lib/format";
+import { buildPivot } from "../lib/items";
+import { NavBar } from "../components/NavBar";
+import { TabBar, TabBarSpacer } from "../components/TabBar";
+import { PivotTable } from "../components/PivotTable";
+import { PIVOT_COLUMNS } from "../lib/catalog";
+import { Segmented } from "../components/ui/Segmented";
 
-import PivotTable from "../components/PivotTable";
-import BottomBar from "../components/BottomBar";
-
-type PivotPosition = {
-  id: number;
-  title: string;
-  room: string;
-  priority: string;
-  price: number;
-  paid_price: number | null;
-  status: "offen" | "gekauft";
-  image_url: string;
-};
+type View = "offen" | "gekauft" | "alle";
 
 export default function Pivot() {
-  const [positions, setPositions] = useState<PivotPosition[]>([]);
+  // Gleicher Cache wie die Liste → kein zweiter Request beim Tab-Wechsel.
+  const { data: items = [], isPending } = useItems();
+  const [{ view }, setState] = useStoredState<{ view: View }>("movemate-pivot", { view: "offen" });
 
-  const loadItems = async () => {
-    const { data, error } = await supabase
-      .from("items")
-      .select("*")
-      .order("created_at", { ascending: false });
+  const pivot = useMemo(
+    () =>
+      buildPivot(
+        view === "alle" ? items : items.filter((i) => i.status === view),
+        PIVOT_COLUMNS,
+      ),
+    [items, view],
+  );
 
-    if (error) {
-      console.error(error);
-      return;
-    }
-
-    setPositions(data || []);
-  };
-
-  useEffect(() => {
-    loadItems();
-  }, []);
+  const count = pivot.rows.reduce((n, r) => n + r.items.length, 0);
 
   return (
-    <div className="min-h-screen bg-zinc-950 pb-24 text-white">
-      <div
-        className="px-6"
-        style={{
-          paddingTop: "calc(env(safe-area-inset-top) + 20px)",
-        }}
-      >
-        <h1 className="mb-6 text-3xl font-bold">
-          Pivot
-        </h1>
+    <div className="min-h-dvh">
+      <NavBar title="Pivot" />
 
-        <PivotTable
-          positions={positions}
-          status="offen"
+      <main className="mx-auto max-w-xl space-y-4 px-4">
+        <Segmented<View>
+          ariaLabel="Ansicht"
+          value={view}
+          onChange={(v) => setState({ view: v })}
+          options={[
+            { value: "offen", label: "Offen" },
+            { value: "gekauft", label: "Gekauft" },
+            { value: "alle", label: "Alle" },
+          ]}
         />
 
-        <div className="h-8" />
+        <div className="flex items-baseline justify-between px-1">
+          <p className="text-[13px] uppercase text-label-2">
+            {count} {count === 1 ? "Produkt" : "Produkte"} · Räume × Priorität
+          </p>
+          <p className="tabular text-[15px] font-semibold">{formatEuro(pivot.total)}</p>
+        </div>
 
-        <PivotTable
-          positions={positions}
-          status="gekauft"
-        />
-      </div>
+        {isPending && items.length === 0 ? (
+          <div className="skeleton h-64 rounded-[14px] bg-surface" />
+        ) : (
+          <PivotTable pivot={pivot} />
+        )}
 
-      <BottomBar onAdd={() => {}} />
+        <p className="px-4 text-[13px] text-label-2">
+          {view === "offen"
+            ? "Geplante Preise der offenen Produkte."
+            : view === "gekauft"
+              ? "Tatsächlich bezahlte Beträge (sonst Listenpreis)."
+              : "Offen zum Listenpreis, gekauft zum bezahlten Betrag."}{" "}
+          Tippe auf einen Raum für die einzelnen Produkte.
+        </p>
+
+        <TabBarSpacer />
+      </main>
+
+      <TabBar />
     </div>
   );
 }

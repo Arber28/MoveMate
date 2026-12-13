@@ -2,48 +2,37 @@
 <html lang="de">
   <head>
     <meta charset="UTF-8" />
-
-    <!-- Viewport -->
     <meta
       name="viewport"
-      content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no"
+      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
     />
-
-    <!-- Titel -->
     <title>MoveMate</title>
+    <meta name="description" content="Einkaufsplaner für die neue Wohnung" />
+    <meta name="theme-color" content="#000000" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="format-detection" content="telephone=no" />
 
-    <!-- Theme -->
-    <meta name="theme-color" content="#09090b" />
-
-    <!-- Icons -->
     <link rel="icon" href="/favicon.ico" sizes="any" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
-
-    <!-- PWA -->
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
 
-    <!-- iOS -->
+    <!-- iOS Home-Bildschirm -->
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta
-      name="apple-mobile-web-app-status-bar-style"
-      content="black-translucent"
-    />
-    <meta
-      name="apple-mobile-web-app-title"
-      content="MoveMate"
-    />
-
-    <!-- Android -->
     <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="MoveMate" />
 
-    <!-- Windows -->
-    <meta name="msapplication-TileColor" content="#09090b" />
+    <!-- Verbindung zu Supabase früh aufbauen -->
+    <link rel="preconnect" href="%VITE_SUPABASE_URL%" crossorigin />
+
+    <style>
+      /* sofort schwarz – kein weißes Aufblitzen beim Start */
+      html, body { background: #000; margin: 0; }
+    </style>
   </head>
-
   <body>
     <div id="root"></div>
-
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
