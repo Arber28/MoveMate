@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildPivot, computeStats, effectivePrice, filterItems } from "./items";
 import { roomEmoji, roomName, PIVOT_COLUMNS } from "./catalog";
-import { parsePrice, priceToInput } from "./format";
+import { joinLinks, parsePrice, priceToInput, splitLinks } from "./format";
 import { EMPTY_FILTERS, type Item } from "./types";
 
 let id = 1;
@@ -114,5 +114,18 @@ describe("parsePrice", () => {
     expect(priceToInput(12.5)).toBe("12,5");
     expect(priceToInput(0)).toBe("");
     expect(priceToInput(null)).toBe("");
+  });
+});
+
+describe("Links", () => {
+  it("bleibt mit einem einzelnen alten Link kompatibel", () => {
+    expect(splitLinks("https://a.at")).toEqual(["https://a.at"]);
+    expect(splitLinks("")).toEqual([]);
+    expect(splitLinks(null)).toEqual([]);
+  });
+  it("speichert mehrere Links zeilenweise und ignoriert leere", () => {
+    const saved = joinLinks(["https://a.at", " ", "https://b.at "]);
+    expect(saved).toBe("https://a.at\nhttps://b.at");
+    expect(splitLinks(saved)).toEqual(["https://a.at", "https://b.at"]);
   });
 });

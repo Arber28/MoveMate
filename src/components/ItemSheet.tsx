@@ -1,7 +1,7 @@
 import { useId, useRef, useState, type ReactNode } from "react";
-import { Camera, ExternalLink, Loader2, X } from "lucide-react";
+import { Camera, ExternalLink, Loader2, MinusCircle, PlusCircle, X } from "lucide-react";
 import { COUNTRIES, DEFAULT_ROOM, PRIORITIES, ROOMS, STATUSES, roomName } from "../lib/catalog";
-import { parsePrice, priceToInput } from "../lib/format";
+import { joinLinks, parsePrice, priceToInput, splitLinks } from "../lib/format";
 import { uploadImage } from "../lib/api";
 import type { Country, Item, ItemInput, Status } from "../lib/types";
 import { Sheet, SheetTextButton } from "./ui/Sheet";
@@ -55,7 +55,11 @@ export default function ItemSheet({ open, item, onOpenChange, onSave, onDelete }
 
   // Startwerte kommen über `key` vom Parent → kein setState im Effect nötig.
   const [title, setTitle] = useState(item?.title ?? "");
-  const [link, setLink] = useState(item?.link ?? "");
+  // Mehrere Links werden zeilenweise im bestehenden Feld `link` gespeichert.
+  const [links, setLinks] = useState<string[]>(() => {
+    const list = splitLinks(item?.link);
+    return list.length ? list : [""];
+  });
   const [price, setPrice] = useState(priceToInput(item?.price));
   const [paid, setPaid] = useState(priceToInput(item?.paid_price));
   const [country, setCountry] = useState<Country>(item?.country ?? "AT");
@@ -66,7 +70,6 @@ export default function ItemSheet({ open, item, onOpenChange, onSave, onDelete }
   const [uploading, setUploading] = useState(false);
 
   const canSave = title.trim().length > 0 && !uploading;
-  const openUrl = safeUrl(link);
 
   const handleFile = async (file: File) => {
     setUploading(true);
@@ -83,7 +86,7 @@ export default function ItemSheet({ open, item, onOpenChange, onSave, onDelete }
     if (!canSave) return;
     const input: ItemInput = {
       title: title.trim(),
-      link: link.trim(),
+      link: joinLinks(links),
       price: parsePrice(price) ?? 0,
       paid_price: paid.trim() === "" ? null : parsePrice(paid),
       country,
@@ -173,32 +176,59 @@ export default function ItemSheet({ open, item, onOpenChange, onSave, onDelete }
                 className={inputClass}
               />
             </Field>
-            <Field label="Link" htmlFor={`${formId}-link`}>
-              <input
-                id={`${formId}-link`}
-                value={link}
-                onChange={(e) => setLink(e.target.value)}
-                placeholder="https://…"
-                type="url"
-                inputMode="url"
-                autoCapitalize="off"
-                autoCorrect="off"
-                spellCheck={false}
-                enterKeyHint="next"
-                className={inputClass}
-              />
-              {openUrl && (
-                <a
-                  href={openUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="Link öffnen"
-                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-accent-text active:opacity-40"
+            {links.map((value, i) => {
+              const url = safeUrl(value);
+              return (
+                <Field
+                  key={i}
+                  label={links.length > 1 ? `Link ${i + 1}` : "Link"}
+                  htmlFor={`${formId}-link-${i}`}
                 >
-                  <ExternalLink size={19} />
-                </a>
-              )}
-            </Field>
+                  <input
+                    id={`${formId}-link-${i}`}
+                    value={value}
+                    onChange={(e) => setLinks(links.map((l, j) => (j === i ? e.target.value : l)))}
+                    placeholder="https://…"
+                    type="url"
+                    inputMode="url"
+                    autoCapitalize="off"
+                    autoCorrect="off"
+                    spellCheck={false}
+                    enterKeyHint="next"
+                    className={inputClass}
+                  />
+                  {url && (
+                    <a
+                      href={url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label="Link öffnen"
+                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-accent-text active:opacity-40"
+                    >
+                      <ExternalLink size={19} />
+                    </a>
+                  )}
+                  {links.length > 1 && (
+                    <button
+                      type="button"
+                      aria-label={`Link ${i + 1} entfernen`}
+                      onClick={() => setLinks(links.filter((_, j) => j !== i))}
+                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-red active:opacity-40"
+                    >
+                      <MinusCircle size={19} />
+                    </button>
+                  )}
+                </Field>
+              );
+            })}
+            <button
+              type="button"
+              onClick={() => setLinks([...links, ""])}
+              className="flex min-h-11 w-full items-center gap-2 pl-4 text-[17px] text-accent-text active:opacity-40"
+            >
+              <PlusCircle size={19} />
+              Link hinzufügen
+            </button>
           </div>
         </Group>
 
