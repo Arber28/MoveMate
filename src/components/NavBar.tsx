@@ -30,7 +30,7 @@ export function NavBar({
     <>
       <header
         className={`fixed inset-x-0 top-0 z-40 pt-safe transition-opacity duration-200 ${
-          compact ? "glass hairline-b opacity-100" : "pointer-events-none opacity-0"
+          compact ? "bg-bg hairline-b opacity-100" : "pointer-events-none opacity-0"
         }`}
       >
         <div className="mx-auto grid h-11 max-w-xl grid-cols-[1fr_auto_1fr] items-center px-4">
