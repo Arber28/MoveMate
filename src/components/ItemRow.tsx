@@ -1,5 +1,5 @@
 import { memo, useEffect, useRef, useState, type PointerEvent } from "react";
-import { Check, Pencil, Trash2 } from "lucide-react";
+import { Check, Trash2 } from "lucide-react";
 import { countryFlag, roomEmoji, roomName } from "../lib/catalog";
 import { formatEuro } from "../lib/format";
 import { effectivePrice } from "../lib/items";
@@ -7,7 +7,7 @@ import type { Item } from "../lib/types";
 import { Thumb } from "./Thumb";
 
 const ACTION_WIDTH = 84;
-const ACTIONS_TOTAL = ACTION_WIDTH * 2;
+const ACTIONS_TOTAL = ACTION_WIDTH;
 
 type Props = {
   item: Item;
@@ -18,7 +18,7 @@ type Props = {
 
 /**
  * Listenzeile: Tippen = bearbeiten, Bild = Vorschau,
- * nach links wischen = Bearbeiten / Löschen (wie in iOS Mail).
+ * nach links wischen = Löschen (wie in iOS Mail).
  */
 export const ItemRow = memo(function ItemRow({
   item,
@@ -98,19 +98,6 @@ export const ItemRow = memo(function ItemRow({
         className={`absolute inset-y-0 right-0 flex ${offset === 0 && !dragging ? "invisible" : ""}`}
         aria-hidden={offset === 0}
       >
-        <button
-          type="button"
-          tabIndex={offset === 0 ? -1 : 0}
-          onClick={() => {
-            setOffset(0);
-            onOpen(item);
-          }}
-          className="flex flex-col items-center justify-center gap-1 bg-[#636366] text-[13px] font-medium text-white"
-          style={{ width: ACTION_WIDTH }}
-        >
-          <Pencil size={20} />
-          Bearbeiten
-        </button>
         <button
           type="button"
           tabIndex={offset === 0 ? -1 : 0}

@@ -38,11 +38,13 @@ export function computeStats(items: Item[]): Stats {
   let spent = 0;
   let saved = 0;
   let bought = 0;
+  let boughtBudget = 0;
 
   for (const item of items) {
     budget += item.price;
     if (item.status === "gekauft") {
       bought += 1;
+      boughtBudget += item.price;
       spent += item.paid_price ?? item.price;
       if (item.paid_price != null) saved += item.price - item.paid_price;
     }
@@ -56,7 +58,8 @@ export function computeStats(items: Item[]): Stats {
     bought,
     open: total - bought,
     total,
-    progress: total === 0 ? 0 : Math.round((bought / total) * 100),
+    // Fortschritt nach Geld: Anteil des geplanten Budgets, der schon gekauft ist.
+    progress: budget <= 0 ? 0 : Math.round((boughtBudget / budget) * 100),
   };
 }
 
