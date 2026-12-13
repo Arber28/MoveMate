@@ -55,13 +55,13 @@ describe("filterItems", () => {
 });
 
 describe("computeStats", () => {
-  it("rechnet Budget, Ist, Ersparnis und Fortschritt (nach Geldsumme)", () => {
+  it("rechnet Budget, Ist, Ersparnis und Fortschritt", () => {
     const s = computeStats([
       item({ price: 100 }),
       item({ price: 200, status: "gekauft", paid_price: 150 }),
       item({ price: 50, status: "gekauft" }),
     ]);
-    expect(s).toMatchObject({ budget: 350, spent: 200, saved: 50, bought: 2, open: 1, total: 3, progress: 71 });
+    expect(s).toMatchObject({ budget: 350, spent: 200, saved: 50, bought: 2, open: 1, total: 3, progress: 67 });
   });
 
   it("leere Liste → 0 %", () => {
