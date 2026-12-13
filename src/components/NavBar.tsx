@@ -29,8 +29,8 @@ export function NavBar({
   return (
     <>
       <header
-        className={`fixed inset-x-0 top-0 z-40 pt-safe transition-[background-color,box-shadow,backdrop-filter] duration-200 ${
-          compact ? "glass hairline-b" : "bg-bg"
+        className={`fixed inset-x-0 top-0 z-40 pt-safe transition-opacity duration-200 ${
+          compact ? "glass hairline-b opacity-100" : "pointer-events-none opacity-0"
         }`}
       >
         <div className="mx-auto grid h-11 max-w-xl grid-cols-[1fr_auto_1fr] items-center px-4">
@@ -46,7 +46,9 @@ export function NavBar({
         </div>
       </header>
 
-      <div style={{ height: "calc(env(safe-area-inset-top) + 44px)" }} />
+      {/* Statusleiste (Uhr/Akku) immer schwarz hinterlegt */}
+      <div aria-hidden className="pt-safe fixed inset-x-0 top-0 z-30 bg-bg" />
+      <div style={{ height: "calc(env(safe-area-inset-top) + 8px)" }} />
       <div className="mx-auto flex max-w-xl items-end justify-between px-4 pb-2 pt-0.5">
         <h1 className="font-display text-[34px] font-bold leading-[41px] tracking-[0.37px]">
           {title}
